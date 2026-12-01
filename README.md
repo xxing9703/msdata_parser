@@ -22,17 +22,13 @@ addpath('/path/to/msdata_parser');
 ```
 
 ### Windows (x64)
-Ready to use immediately—`mex_parse_msdata.mexw64` is pre-compiled in this repository with zero external DLL dependencies. To copy to another Windows PC, only **`parse_msdata.m`** and **`mex_parse_msdata.mexw64`** are needed.
+Pre-compiled mex_parse_msdata.mexw64 is included directly in the repository (zero external DLL dependencies).
+Minimal 2-file copy: parse_msdata.m + mex_parse_msdata.mexw64.
 
 ### macOS (Apple Silicon M1 / M2 / M3 / M4)
-Choose either option:
-1. **Download Pre-Built `.mexmaca64` (No Compiler Required)**:
-   - Go to the [**Actions**](https://github.com/xxing9703/msdata_parser/actions) tab, open the latest successful workflow run, and download **`mex_parse_msdata-macOS-AppleSilicon`** under **Artifacts**.
-   - Unzip `mex_parse_msdata.mexmaca64` alongside `parse_msdata.m`.
-   - *(If macOS Gatekeeper blocks a browser-downloaded binary, run once in Terminal: `xattr -d com.apple.quarantine mex_parse_msdata.mexmaca64`)*
-2. **Compile Locally on macOS (< 30 seconds)**:
-   - Install Apple Command Line Tools in Terminal (if not installed): `xcode-select --install`
-   - Run `compile_mex` inside MATLAB.
+macOS (Apple Silicon M1 / M2 / M3 / M4) — Ready Out of the Box
+Pre-compiled mex_parse_msdata.mexmaca64 is included directly in the repository (zero external .dylib dependencies).
+Minimal 2-file copy: parse_msdata.m + mex_parse_msdata.mexmaca64.
 
 ### Linux / Intel Mac (or Rebuilding from Source)
 Ensure a C compiler is configured in MATLAB (`gcc` on Linux, Xcode Command Line Tools on macOS, or MinGW-w64 Add-On on Windows) and run:
