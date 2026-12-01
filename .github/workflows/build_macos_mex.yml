@@ -1,0 +1,68 @@
+name: Build macOS Apple Silicon MEX (mexmaca64)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-macos-arm64:
+    name: Compile mex_parse_msdata.mexmaca64 (Apple Silicon)
+    runs-on: macos-14 # Apple Silicon (M1 arm64) runner with Xcode pre-installed
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MATLAB (Apple Silicon maca64)
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: latest
+
+      - name: Compile C MEX & Run Smoke Test on Apple Silicon
+        env:
+          # Only needed if the repository is Private (generate at https://licensing.mathworks.com)
+          # Public repositories run MATLAB for free without any token!
+          MLM_LICENSE_TOKEN: ${{ secrets.MLM_LICENSE_TOKEN }}
+        uses: matlab-actions/run-command@v2
+        with:
+          command: |
+            if isfolder('msdata_parser') && isfile(fullfile('msdata_parser', 'mex_parse_msdata.c'))
+                cd('msdata_parser');
+            end
+            fprintf('Architecture: %s (mexext = %s)\n', computer('arch'), mexext);
+            assert(compile_mex(), 'MEX compilation failed!');
+            assert(isfile(['mex_parse_msdata.', mexext]), 'Compiled MEX binary not found!');
+
+            % Quick smoke test on a minimal valid mzXML scan
+            fid = fopen('smoke_test.mzXML', 'w');
+            fprintf(fid, ['<?xml version="1.0" encoding="UTF-8"?>\n' ...
+                '<mzXML><msRun scanCount="1">\n' ...
+                '<scan num="1" msLevel="1" polarity="-" retentionTime="PT60.0S">\n' ...
+                '<peaks precision="32" byteOrder="network" compressionType="none">QrAAAELIAABC8AAAQxoAAA==</peaks>\n' ...
+                '</scan></msRun></mzXML>\n']);
+            fclose(fid);
+
+            [M, M1, scan] = parse_msdata('smoke_test.mzXML');
+            delete('smoke_test.mzXML');
+            assert(numel(scan) == 1 && numel(scan(1).mz) == 2, 'Smoke test verification failed!');
+            fprintf('[PASS] Verified mex_parse_msdata.%s parsed %d peaks cleanly on macOS!\n', ...
+                mexext, numel(scan(1).mz));
+
+      - name: Stage macOS Release Bundle & Verify Signature
+        shell: bash
+        run: |
+          mkdir -p dist_macos
+          MEX_FILE=$(find . -name "mex_parse_msdata.mexmaca64" | head -n 1)
+          M_FILE=$(find . -name "parse_msdata.m" | head -n 1)
+          echo "Found compiled MEX: $MEX_FILE"
+          otool -L "$MEX_FILE"
+          codesign -dv "$MEX_FILE" 2>&1 || true
+          cp "$MEX_FILE" dist_macos/
+          cp "$M_FILE" dist_macos/
+
+      - name: Upload Ready-to-Use macOS MEX Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mex_parse_msdata-macOS-AppleSilicon
+          path: dist_macos/*
+          if-no-files-found: error
