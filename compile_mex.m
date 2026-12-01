@@ -1,11 +1,24 @@
 function success = compile_mex()
-% COMPILE_MEX Builds the ultra-fast C MEX mass spectrometry parser.
-% Requires a C compiler configured in MATLAB (e.g. MinGW-w64 from Add-Ons).
+% COMPILE_MEX Builds the ultra-fast C MEX mass spectrometry parser from src/.
+% Outputs mex_parse_msdata.<mexext> into the root folder next to parse_msdata.m.
 
     thisDir = fileparts(mfilename('fullpath'));
     origDir = pwd;
     cleanup = onCleanup(@() cd(origDir));
     cd(thisDir);
+
+    % Locate C source files (prefer src/ subfolder, fallback to root)
+    srcDir = fullfile(thisDir, 'src');
+    if ~isfolder(srcDir) || ~isfile(fullfile(srcDir, 'mex_parse_msdata.c'))
+        srcDir = thisDir;
+    end
+
+    cMain  = fullfile(srcDir, 'mex_parse_msdata.c');
+    cMiniz = fullfile(srcDir, 'miniz.c');
+    if ~isfile(cMain) || ~isfile(cMiniz)
+        error('compile_mex:MissingSource', ...
+            'Could not find mex_parse_msdata.c and miniz.c in "%s".', srcDir);
+    end
 
     fprintf('=======================================================\n');
     fprintf(' Compiling High-Speed C MEX Mass Spectrometry Engine   \n');
@@ -38,15 +51,16 @@ function success = compile_mex()
     end
 
     fprintf('Using C Compiler: %s (%s)\n', cc.Name, cc.Version);
-    fprintf('Compiling mex_parse_msdata.c + miniz.c ...\n');
+    fprintf('Source folder   : %s\n', srcDir);
+    fprintf('Output folder   : %s\n', thisDir);
 
     % Unload any loaded MEX instance from memory before overwriting
     clear mex;
     clear mex_parse_msdata;
 
     try
-        mex('-O', 'mex_parse_msdata.c', 'miniz.c');
-        fprintf('\n[OK] Compilation successful! mex_parse_msdata.%s created.\n', mexext);
+        mex('-O', ['-I', srcDir], '-outdir', thisDir, cMain, cMiniz);
+        fprintf('\n[OK] Compilation successful! mex_parse_msdata.%s created in root folder.\n', mexext);
         fprintf('parse_msdata will now automatically run the ultra-fast C engine.\n');
         success = true;
     catch ME
